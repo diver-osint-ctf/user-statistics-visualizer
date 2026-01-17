@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CTFd User Statistics Viewer</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>CTFd User Statistics Viewer</h1>
+      <p class="subtitle">ユーザー属性情報の統計データ</p>
+    </header>
+
+    <section class="file-upload">
+      <label for="csvFile" class="file-label">
+        <span>CSVファイルを選択</span>
+        <input type="file" id="csvFile" accept=".csv" />
+      </label>
+    </section>
+
+    <div id="content" style="display: none;">
+      <section class="summary">
+        <h2>データ概要</h2>
+        <div class="summary-cards">
+          <div class="card">
+            <div class="card-label">総レコード数</div>
+            <div class="card-value" id="totalRecords">-</div>
+          </div>
+          <div class="card">
+            <div class="card-label">フィールド数</div>
+            <div class="card-value" id="totalFields">-</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="data-table">
+        <h2>データテーブル</h2>
+        <div class="pagination-controls">
+          <div class="pagination-left">
+            <label for="pageSize">表示件数:</label>
+            <select id="pageSize">
+              <option value="10">10件</option>
+              <option value="25" selected>25件</option>
+              <option value="50">50件</option>
+              <option value="100">100件</option>
+            </select>
+          </div>
+          <div class="pagination-info">
+            <span id="pageInfo">-</span>
+          </div>
+        </div>
+        <div class="table-container">
+          <table id="dataTable">
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination-nav">
+          <button id="prevPage" class="btn-page" disabled>前へ</button>
+          <div id="pageNumbers" class="page-numbers"></div>
+          <button id="nextPage" class="btn-page" disabled>次へ</button>
+        </div>
+      </section>
+
+      <section class="statistics">
+        <h2>統計情報</h2>
+        <div id="statsContainer"></div>
+      </section>
+
+      <section class="charts">
+        <h2>データ可視化</h2>
+        <div id="chartsContainer" class="charts-grid"></div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
