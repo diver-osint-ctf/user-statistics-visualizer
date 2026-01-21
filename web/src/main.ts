@@ -1,7 +1,8 @@
 import { Chart, registerables } from "chart.js";
+import ChartDataLabels from "chartjs-plugin-datalabels";
 import "./style.css";
 
-Chart.register(...registerables);
+Chart.register(...registerables, ChartDataLabels);
 
 interface CSVData {
   headers: string[];
@@ -241,11 +242,12 @@ function renderCharts(statsMap: Map<string, FieldStats>) {
   statsMap.forEach((stats, fieldName) => {
     let entries = Object.entries(stats).sort((a, b) => b[1] - a[1]);
 
-    // countryとlanguageフィールドでは空データを除外
-    if (
-      fieldName.toLowerCase() === "country" ||
-      fieldName.toLowerCase() === "language"
-    ) {
+    // countryフィールドでは空データと2件未満のデータを除外
+    if (fieldName.toLowerCase() === "country") {
+      entries = entries.filter(([label, count]) => label && label !== "(空)" && count >= 2);
+    }
+    // languageフィールドでは空データを除外
+    else if (fieldName.toLowerCase() === "language") {
       entries = entries.filter(([label]) => label && label !== "(空)");
     }
 
@@ -270,8 +272,14 @@ function renderCharts(statsMap: Map<string, FieldStats>) {
     // グラフの色を生成
     const colors = generateColors(entries.length);
 
+    // 合計値を計算
+    const total = entries.reduce((sum, [, count]) => sum + count, 0);
+
+    // チャートタイプを決定（countryは常に棒グラフ）
+    const chartType = fieldName.toLowerCase() === "country" ? "bar" : (entries.length > 10 ? "bar" : "pie");
+
     const chart = new Chart(canvas, {
-      type: entries.length > 10 ? "bar" : "pie",
+      type: chartType,
       data: {
         labels: entries.map(([label]) => label || "(空)"),
         datasets: [
@@ -296,12 +304,40 @@ function renderCharts(statsMap: Map<string, FieldStats>) {
             callbacks: {
               label: function (context) {
                 const label = context.label || "";
-                const value =
+                const rawValue =
                   context.parsed.y !== undefined
                     ? context.parsed.y
                     : context.parsed;
-                return `${label}: ${value}件`;
+                const value = rawValue ?? 0;
+                const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                return `${label}: ${value}件 (${percentage}%)`;
               },
+            },
+          },
+          datalabels: {
+            display: function (context) {
+              // 円グラフの場合のみラベルを表示
+              if ((context.chart as any).config.type !== "pie") {
+                return false;
+              }
+              // 5%以上の項目のみ表示
+              const value = context.dataset.data[context.dataIndex];
+              if (value === null || value === undefined) {
+                return false;
+              }
+              const numValue = typeof value === "number" ? value : 0;
+              const percentage = total > 0 ? (numValue / total) * 100 : 0;
+              return percentage >= 5;
+            },
+            formatter: function (value) {
+              const numValue = typeof value === "number" ? value : 0;
+              const percentage = total > 0 ? ((numValue / total) * 100).toFixed(1) : 0;
+              return `${percentage}%`;
+            },
+            color: "#fff",
+            font: {
+              weight: "bold" as const,
+              size: 14,
             },
           },
         },
